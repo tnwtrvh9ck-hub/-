@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>محاكاة الإلغاء النشط للضوضاء</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لتقنية الإلغاء النشط للضوضاء (ANC) لطلاب الفيزياء الجامعيين. يغيّر المستخدم التردد والسعة وفرق الطور وزمن التأخير ويرى التراكب الموجي وقيمة التوهين بالديسيبل، ويمكنه سماع النتيجة. تشبه شاشة راسم الإشارة (oscilloscope).">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--ink:#14202b;--mute:#5b6b7a;--line:#cfd8e1;--n:#d6453d;--a:#2f6fde;--r:#1b8a5a;--grid:#dde5ec;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1820;--panel:#15232d;--ink:#e6eef5;--mute:#8da2b3;--line:#2a3d4b;--n:#ff7a70;--a:#6ea2ff;--r:#4fd49a;--grid:#1f313d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1820;--panel:#15232d;--ink:#e6eef5;--mute:#8da2b3;--line:#2a3d4b;--n:#ff7a70;--a:#6ea2ff;--r:#4fd49a;--grid:#1f313d}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "IBM Plex Sans Arabic",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:1.5rem;margin:.2em 0 .1em}
+h2{font-size:1.1rem;margin:1.4em 0 .4em}
+p{margin:.4em 0}.mute{color:var(--mute);font-size:.92rem}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}
+canvas{width:100%;display:block;border-radius:6px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem;margin-top:6px}
+.leg i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-inline-end:6px;vertical-align:middle}
+.row{display:grid;grid-template-columns:1fr;gap:2px;margin:10px 0}
+.row label{display:flex;justify-content:space-between;font-size:.95rem}
+.row b{font-variant-numeric:tabular-nums;direction:ltr}
+input[type=range]{width:100%;accent-color:var(--a)}
+.ro{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.ro div{border:1px solid var(--line);border-radius:8px;padding:6px 2px}
+.ro strong{display:block;font-size:1.25rem;direction:ltr;font-variant-numeric:tabular-nums}
+.ro span{font-size:.8rem;color:var(--mute)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;font-size:.9rem;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+button.on{background:var(--a);color:#fff;border-color:var(--a)}
+.eq{direction:ltr;text-align:center;font-family:"Times New Roman",serif;font-size:1.05rem;margin:8px 0;overflow-x:auto}
+ol{padding-inline-start:1.3em}li{margin:.3em 0}
+#verdict{margin-top:8px;font-size:.95rem}
+</style>
+</head>
+<body>
+<main>
+<h1>محاكاة الإلغاء النشط للضوضاء (ANC)</h1>
+<p class="mute">يولّد المحوِّل صوتًا معاكسًا في الطور، فيتراكب مع الضوضاء ويُضعفها. غيّر المعاملات وراقب الموجة المتبقية عند أذن المستمع.</p>
+
+<div class="box">
+<canvas id="scope" height="230" aria-label="شاشة الموجات: الضوضاء والصوت المعاكس والمحصلة"></canvas>
+<div class="leg">
+<span><i style="background:var(--n)"></i>الضوضاء</span>
+<span><i style="background:var(--a)"></i>الصوت المعاكس</span>
+<span><i style="background:var(--r)"></i>المحصلة عند الأذن</span>
+</div>
+<div class="ro" style="margin-top:12px">
+<div><strong id="oR">–</strong><span>سعة المحصلة</span></div>
+<div><strong id="oD">–</strong><span>التوهين (dB)</span></div>
+<div><strong id="oT">–</strong><span>خطأ الطور الفعلي</span></div>
+</div>
+<p id="verdict"></p>
+</div>
+
+<div class="box">
+<div class="row"><label>التردد f <b id="vf"></b></label><input id="f" type="range" min="50" max="2000" step="10" value="400"></div>
+<div class="row"><label>كسب الصوت المعاكس g (1 = مطابق للضوضاء) <b id="vg"></b></label><input id="g" type="range" min="0" max="1.5" step="0.01" value="1"></div>
+<div class="row"><label>خطأ طور المعالج δ <b id="vd"></b></label><input id="d" type="range" min="-180" max="180" step="1" value="0"></div>
+<div class="row"><label>زمن التأخير τ للنظام <b id="vt"></b></label><input id="t" type="range" min="0" max="1" step="0.01" value="0"></div>
+<div class="btns">
+<button id="p1">نظام مثالي</button>
+<button id="p2">تأخير 0.2 ms</button>
+<button id="p3">طور خاطئ 90°</button>
+<button id="snd">🔊 استمع للمحصلة</button>
+</div>
+</div>
+
+<div class="box">
+<b>استجابة النظام عبر الترددات</b>
+<p class="mute" style="margin:0">التوهين بالديسيبل (محور أفقي لوغاريتمي من 20 إلى 5000 Hz). الأسفل أفضل. الخط المنقط يمثل التردد الحالي.</p>
+<canvas id="resp" height="190" aria-label="منحنى التوهين مقابل التردد"></canvas>
+</div>
+
+<h2>الفيزياء خلف المحاكاة</h2>
+<p>الضغط الصوتي عند الأذن هو مجموع موجة الضوضاء وموجة الصوت المعاكس (مبدأ التراكب). إذا كانت الضوضاء <span dir="ltr">sin(ωt)</span> فالصوت المعاكس الذي يتأخر بزمن τ ويخطئ في الطور بمقدار δ هو:</p>
+<div class="eq">p<sub>a</sub> = −g · sin(ωt − ωτ + δ)</div>
+<p>وبجمع الموجتين بالمتجهات الطورية، مع θ = ωτ − δ، تكون سعة المحصلة:</p>
+<div class="eq">R = √(1 + g² − 2g·cos θ)  ،  التوهين = 20·log<sub>10</sub> R</div>
+<p>الإلغاء التام يحدث عند g = 1 وθ = 0. وفي حالة g = 1 وδ = 0 تؤول العلاقة إلى <span dir="ltr">R = 2|sin(πfτ)|</span>. لذلك لا يعمل النظام بكفاءة إلا عندما يكون التأخير صغيرًا بالنسبة إلى زمن الدورة 1/f، ويكون التوهين أفضل من −6 dB حتى التردد التقريبي <span dir="ltr">f ≈ 1/(6τ)</span>. وهذا سبب تركيز سماعات ANC على الترددات المنخفضة، وسبب أن زيادة التأخير تحوّل الإلغاء إلى تضخيم عند ترددات أعلى.</p>
+
+<h2>أسئلة للتجربة</h2>
+<ol>
+<li>اضبط g = 1 وδ = 0 وτ = 0، ثم غيّر التردد. لماذا لا يتغير الإلغاء؟</li>
+<li>ثبّت τ = 0.2 ms. عند أي تردد يبدأ التوهين بالتحول إلى ضجيج أعلى من الأصلي (قيمة موجبة بالديسيبل)؟ قارن النتيجة بالعلاقة <span dir="ltr">R = 2|sin(πfτ)|</span>.</li>
+<li>اضبط τ = 0 وδ = 0 واجعل g = 0.9. كم يبلغ التوهين؟ ثم احسب ذلك يدويًا وقارن.</li>
+<li>إذا كان خطأ الطور 30° عند g = 1، فما أقصى توهين يمكن بلوغه؟ ما الخطأ المسموح لتوهين 20 dB؟</li>
+</ol>
+</main>
+<script>
+const $=id=>document.getElementById(id), S={f:400,g:1,d:0,t:0};
+const D=Math.PI/180, cv=$('scope'), cx=cv.getContext('2d'), rv=$('resp'), rx=rv.getContext('2d');
+let ph=0, audio=null;
+const col=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function theta(f){return 2*Math.PI*f*S.t*1e-3-S.d*D}
+function R2(f){return 1+S.g*S.g-2*S.g*Math.cos(theta(f))}
+function db(f){return 10*Math.log10(Math.max(R2(f),1e-6))}
+function fit(c){const w=c.clientWidth,r=devicePixelRatio||1;if(c.width!==Math.round(w*r)){c.width=Math.round(w*r);c.height=Math.round(c.getAttribute('height')*r)}return r}
+function trace(x,r,W,H,fn,color,lw){x.beginPath();for(let i=0;i<=W;i+=2){const p=2*Math.PI*4*i/W+ph,y=H/2-fn(p)*H/5;i?x.lineTo(i,y):x.moveTo(i,y)}x.strokeStyle=color;x.lineWidth=lw*r;x.stroke()}
+function drawScope(){
+ const r=fit(cv),W=cv.width,H=cv.height,x=cx,th=theta(S.f);
+ x.clearRect(0,0,W,H);x.strokeStyle=col('--grid');x.lineWidth=r;
+ for(let i=1;i<8;i++){x.beginPath();x.moveTo(W*i/8,0);x.lineTo(W*i/8,H);x.stroke()}
+ for(let i=1;i<4;i++){x.beginPath();x.moveTo(0,H*i/4);x.lineTo(W,H*i/4);x.stroke()}
+ trace(x,r,W,H,p=>Math.sin(p),col('--n'),1.6);
+ trace(x,r,W,H,p=>-S.g*Math.sin(p-th),col('--a'),1.6);
+ trace(x,r,W,H,p=>Math.sin(p)-S.g*Math.sin(p-th),col('--r'),2.8);
+}
+function drawResp(){
+ const r=fit(rv),W=rv.width,H=rv.height,x=rx,L=44*r,B=22*r,lo=-40,hi=12;
+ const X=f=>L+(W-L-6*r)*Math.log(f/20)/Math.log(250), Y=v=>6*r+(H-B-6*r)*(hi-v)/(hi-lo);
+ x.clearRect(0,0,W,H);x.font=11*r+'px sans-serif';x.fillStyle=col('--mute');x.strokeStyle=col('--grid');x.lineWidth=r;
+ for(const v of [-40,-20,0,12]){x.beginPath();x.moveTo(L,Y(v));x.lineTo(W,Y(v));x.stroke();x.textAlign='right';x.fillText(v,L-6*r,Y(v)+4*r)}
+ x.textAlign='center';for(const f of [20,100,500,2000,5000]){x.fillText(f,X(f),H-5*r)}
+ x.strokeStyle=col('--n');x.setLineDash([5*r,4*r]);x.beginPath();x.moveTo(L,Y(0));x.lineTo(W,Y(0));x.stroke();x.setLineDash([]);
+ x.beginPath();for(let i=0;i<=240;i++){const f=20*Math.pow(250,i/240),y=Y(Math.max(lo,Math.min(hi,db(f))));i?x.lineTo(X(f),y):x.moveTo(X(f),y)}
+ x.strokeStyle=col('--r');x.lineWidth=2.4*r;x.stroke();
+ x.strokeStyle=col('--a');x.setLineDash([3*r,3*r]);x.lineWidth=1.5*r;x.beginPath();x.moveTo(X(S.f),6*r);x.lineTo(X(S.f),H-B);x.stroke();x.setLineDash([]);
+}
+function readouts(){
+ const r2=R2(S.f),R=Math.sqrt(r2),dB=db(S.f);
+ let th=((theta(S.f)/D+180)%360+360)%360-180;
+ $('oR').textContent=R.toFixed(3);$('oD').textContent=(dB<=-59?'< −60':dB.toFixed(1));$('oT').textContent=th.toFixed(0)+'°';
+ $('vf').textContent=S.f+' Hz';$('vg').textContent=S.g.toFixed(2);$('vd').textContent=S.d+'°';$('vt').textContent=S.t.toFixed(2)+' ms';
+ $('verdict').textContent=dB<-20?'إلغاء ممتاز: الضوضاء شبه معدومة.':dB<-6?'إلغاء جيد، لكن يوجد ضوضاء متبقية.':dB<0?'إلغاء ضعيف.':'الصوت المعاكس يضخّم الضوضاء بدل إلغائها.';
+ if(audio&&audio.on)audio.g.gain.setTargetAtTime(0.12*R,audio.c.currentTime,0.03),audio.o.frequency.setTargetAtTime(S.f,audio.c.currentTime,0.03);
+}
+function upd(){readouts();drawResp()}
+for(const k of ['f','g','d','t'])$(k).addEventListener('input',e=>{S[k]=+e.target.value;upd()});
+function setP(v){for(const k in v){S[k]=v[k];$(k).value=v[k]}upd()}
+$('p1').onclick=()=>setP({g:1,d:0,t:0});
+$('p2').onclick=()=>setP({g:1,d:0,t:0.2});
+$('p3').onclick=()=>setP({g:1,d:90,t:0});
+$('snd').onclick=function(){
+ if(!audio){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);g.gain.value=0;o.start();audio={c,o,g}}catch(e){return}}
+ const on=!this.classList.contains('on');this.classList.toggle('on',on);audio.on=on;
+ if(on){audio.c.resume();upd()}else audio.g.gain.setTargetAtTime(0,audio.c.currentTime,0.03);
+};
+let last=0;
+function loop(ts){ph+=(ts-last)*0.004;last=ts;drawScope();requestAnimationFrame(loop)}
+addEventListener('resize',drawResp);
+upd();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
